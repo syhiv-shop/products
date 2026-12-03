@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <base target="_top">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Каталог товарів</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style type="text/tailwindcss">
+    body { font-family: "Inter", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+    .icon-btn { @apply w-9 h-9 inline-flex items-center justify-center rounded-full text-lg text-slate-500 hover:bg-slate-100 active:bg-slate-200 transition; }
+    .input { @apply w-full border border-slate-200 rounded-xl px-4 py-2.5 sm:py-2 text-base sm:text-sm bg-white text-slate-900 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/25 focus:border-indigo-500 transition; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .spinner { border: 2px solid rgba(79,70,229,.2); border-top-color: #4f46e5; border-radius: 50%; width: 16px; height: 16px; animation: spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body class="bg-slate-200 text-slate-900 text-sm min-h-screen flex flex-col">
+
+  <!-- Promo / Top Bar -->
+  <div class="bg-slate-900 text-slate-200 text-[11px] py-1.5 px-4 text-center tracking-wide">
+    ✨ Актуальний каталог · Наявність та ціни оновлюються онлайн
+  </div>
+
+  <!-- Storefront Header -->
+  <header class="bg-white/95 backdrop-blur-md border-b border-slate-300/80 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto flex items-center h-12 px-4 sm:px-6 gap-3">
+      <div class="flex items-center gap-2.5 font-bold text-base sm:text-lg tracking-tight whitespace-nowrap text-slate-900">
+        <span class="bg-gradient-to-br from-indigo-600 to-violet-600 text-white rounded-lg w-8 h-8 flex items-center justify-center text-sm shadow-sm">🛍️</span>
+        <span>Вітрина</span>
+      </div>
+      <span id="item-count" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold"></span>
+      <div class="ml-auto flex items-center gap-2">
+        <div id="busy" class="spinner hidden"></div>
+        <button data-action="retry-load" title="Оновити каталог" aria-label="Оновити каталог" class="icon-btn text-base">↻</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Storefront Content -->
+  <main class="max-w-7xl w-full mx-auto px-3.5 sm:px-6 pt-3.5 sm:pt-5 pb-8 space-y-4 flex-1">
+    <!-- Hero Showcase Banner -->
+    <section class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-slate-900 via-indigo-950 to-violet-900 text-white px-5 py-4 sm:px-7 sm:py-5 shadow-md">
+      <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-indigo-500/20 blur-2xl pointer-events-none"></div>
+      <div class="relative flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Каталог товарів</h1>
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/15 text-indigo-200 text-[11px] font-medium">
+              Нова колекція
+            </span>
+          </div>
+          <p class="text-slate-300 text-xs sm:text-sm mt-1">
+            Обирайте товари за категоріями та переглядайте детальні фото й описи.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category & Search Bar -->
+    <section class="bg-white/90 backdrop-blur-sm border border-slate-300/70 rounded-2xl p-3 space-y-2.5 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-center gap-2.5">
+        <div class="relative flex-1">
+          <input id="search-input" type="search" placeholder="Пошук за назвою, категорією чи описом…" class="input !pl-10">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-sm">🔍</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="sort-select" class="input !w-auto flex-1 md:flex-none cursor-pointer">
+            <option value="id-asc">За замовчуванням</option>
+            <option value="price-asc">Спочатку дешевші</option>
+            <option value="price-desc">Спочатку дорожчі</option>
+            <option value="name-asc">За назвою (А – Я)</option>
+          </select>
+          <div class="hidden md:flex border border-slate-200 rounded-xl overflow-hidden bg-slate-100 p-1 shrink-0">
+            <button data-action="set-view" data-view="grid" id="btn-view-grid" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Сітка</button>
+            <button data-action="set-view" data-view="table" id="btn-view-table" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition">Список</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Tabs -->
+      <div id="category-bar" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </section>
+
+    <!-- Product Showcase -->
+    <section id="product-list">
+      <div class="bg-white border border-slate-200 rounded-2xl text-center text-slate-400 py-20 shadow-sm">Завантаження каталогу…</div>
+    </section>
+  </main>
+
+  <!-- Storefront Footer -->
+  <footer class="bg-slate-900 text-slate-400 text-xs py-6 px-4 mt-auto">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="font-medium text-slate-200">🛍️ Вітрина — Каталог товарів</div>
+      <div>Натисніть на картку товару для детального перегляду</div>
+    </div>
+  </footer>
+
+  <!-- Product Quick-View Modal / Sheet -->
+  <div id="product-modal" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-sm items-end sm:items-center justify-center sm:p-6 overflow-y-auto"></div>
+
+  <!-- Toast Container -->
+  <div id="toasts" class="fixed bottom-4 right-4 left-4 sm:left-auto z-50 space-y-2 flex flex-col items-end pointer-events-none"></div>
+
+  <script>
+    // Для GitHub Pages вставте сюди URL вебдодатка Google Apps Script (закінчується на /exec)
+    // або передайте його через параметр ?api=https://script.google.com/macros/s/.../exec
+    const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbznsKfdaQRCYEmv_0Mtc01-EwrlULsB-4ifayHjL4y9iYCUq8ibvQZWFM2mH2vsobcH/exec';
+
+    const state = {
+      loaded: false,
+      products: [],
+      category: 'ALL',
+      search: '',
+      sort: 'id-asc',
+      view: 'grid',
+      selectedId: null
+    };
+    let busyCount = 0;
+
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    const FALLBACK_IMG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '\x3Csvg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240">' +
+      '\x3Crect width="320" height="240" fill="#e2e8f0"/>' +
+      '\x3Ctext x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="sans-serif" font-size="14">Немає фото\x3C/text>\x3C/svg>'
+    );
+
+    function formatPrice(val) {
+      const n = Number(val);
+      return isNaN(n) ? esc(val) : n.toLocaleString('uk-UA') + ' ₴';
+    }
+
+    function pluralUk(n, one, few, many) {
+      const mod10 = n % 10;
+      const mod100 = n % 100;
+      if (mod10 === 1 && mod100 !== 11) return n + ' ' + one;
+      if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return n + ' ' + few;
+      return n + ' ' + many;
+    }
+
+    function extractDriveId(link) {
+      const s = String(link || '').trim();
+      if (!s) return '';
+      if (/^[a-zA-Z0-9_-]{20,}$/.test(s)) return s;
+      const m = s.match(new RegExp('/file/d/([a-zA-Z0-9_-]+)')) || s.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      return m ? m[1] : '';
+    }
+
+    function isHttpUrl(s) {
+      const lower = s.toLowerCase();
+      return lower.indexOf('https://') === 0 || lower.indexOf('http://') === 0;
+    }
+
+    const photoDataCache = {};
+    const pendingPhotoRequests = {};
+
+    function getApiUrl() {
+      const param = new URLSearchParams(window.location.search).get('api');
+      return (param || APPS_SCRIPT_URL || '').trim();
+    }
+
+    function hasAppsScriptHost() {
+      return typeof google !== 'undefined' && Boolean(google.script && google.script.run);
+    }
+
+    function buildApiUrl(baseUrl, action, params = {}) {
+      const url = new URL(baseUrl);
+      url.searchParams.set('action', action);
+      Object.keys(params).forEach(k => {
+        if (params[k] !== undefined && params[k] !== null && params[k] !== '') {
+          url.searchParams.set(k, params[k]);
+        }
+      });
+      return url.toString();
+    }
+
+    async function fetchApi(action, params = {}) {
+      const apiUrl = getApiUrl();
+      if (!apiUrl) {
+        throw new Error('Вкажіть APPS_SCRIPT_URL у файлі index.html (або передайте ?api=... у посиланні), щоб завантажити каталог на GitHub Pages.');
+      }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 15000);
+      try {
+        const res = await fetch(buildApiUrl(apiUrl, action, params), {
+          method: 'GET',
+          redirect: 'follow',
+          signal: controller.signal
+        });
+        if (!res.ok) {
+          throw new Error('Помилка сервера API: HTTP ' + res.status);
+        }
+        const data = await res.json();
+        if (data && data.error) {
+          throw new Error(data.error);
+        }
+        return data;
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          throw new Error('Час очікування відповіді від Google Apps Script вичерпано.');
+        }
+        if (err instanceof SyntaxError || err instanceof TypeError) {
+          throw new Error('Не вдалося отримати JSON від API. Перевірте APPS_SCRIPT_URL та доступ вебдодатка ("Anyone" / "Усі").');
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function fetchDriveImageFallback(driveId) {
+      if (photoDataCache[driveId]) return Promise.resolve(photoDataCache[driveId]);
+      if (pendingPhotoRequests[driveId]) return pendingPhotoRequests[driveId];
+
+      let req;
+      if (hasAppsScriptHost() && !new URLSearchParams(window.location.search).get('api')) {
+        req = new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            .getDriveImageDataUrl(driveId);
+        });
+      } else if (getApiUrl()) {
+        req = fetchApi('image', { id: driveId }).then(res => (res && res.dataUrl) || '');
+      } else {
+        return Promise.resolve('');
+      }
+
+      pendingPhotoRequests[driveId] = req
+        .then(dataUrl => {
+          if (dataUrl) photoDataCache[driveId] = dataUrl;
+          return dataUrl || '';
+        })
+        .finally(() => {
+          delete pendingPhotoRequests[driveId];
+        });
+
+      return pendingPhotoRequests[driveId];
+    }
+
+    function imageUrl(link, size) {
+      size = size || 600;
+      const s = String(link || '').trim();
+      if (!s) return FALLBACK_IMG;
+      const driveId = extractDriveId(s);
+      if (driveId) {
+        if (photoDataCache[driveId]) return photoDataCache[driveId];
+        return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(driveId) + '&sz=w' + size;
+      }
+      if (isHttpUrl(s)) return s;
+      return FALLBACK_IMG;
+    }
+
+    function imgAttrs(link, size) {
+      const driveId = extractDriveId(link);
+      return 'src="' + esc(imageUrl(link, size)) + '" data-drive-id="' + esc(driveId) + '" data-size="' + size + '" referrerpolicy="no-referrer" onerror="handleImgError(this)"';
+    }
+
+    function handleImgError(img) {
+      const step = Number(img.dataset.errStep || '0');
+      const driveId = img.dataset.driveId || '';
+      const size = img.dataset.size || '600';
+
+      if (driveId && step === 0) {
+        img.dataset.errStep = '1';
+        img.src = 'https://lh3.googleusercontent.com/d/' + encodeURIComponent(driveId) + '=w' + size;
+        return;
+      }
+
+      if (driveId && step === 1) {
+        img.dataset.errStep = '2';
+        fetchDriveImageFallback(driveId)
+          .then(dataUrl => {
+            if (dataUrl) {
+              img.src = dataUrl;
+            } else {
+              img.onerror = null;
+              img.src = FALLBACK_IMG;
+            }
+          })
+          .catch(err => {
+            console.warn('getDriveImageDataUrl failed for', driveId, err);
+            img.onerror = null;
+            img.src = FALLBACK_IMG;
+          });
+        return;
+      }
+
+      img.onerror = null;
+      img.src = FALLBACK_IMG;
+    }
+
+    function externalPhotoUrl(link) {
+      const s = String(link || '').trim();
+      const driveId = extractDriveId(s);
+      if (driveId) {
+        return 'https://drive.google.com/file/d/' + encodeURIComponent(driveId) + '/view';
+      }
+      return isHttpUrl(s) ? s : '';
+    }
+
+    function productById(id) {
+      return state.products.find(p => String(p.id) === String(id));
+    }
+
+    /* ------------------------------------------------------------ server */
+    function call(fn, ...args) {
+      setBusy(1);
+      const forceApi = Boolean(new URLSearchParams(window.location.search).get('api'));
+
+      if (!forceApi && hasAppsScriptHost()) {
+        return new Promise(resolve => {
+          let settled = false;
+          const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            setBusy(-1);
+            resolve({
+              __error: 'Час очікування вичерпано. Якщо у браузері відкрито кілька Google-акаунтів, спробуйте вікно Інкогніто з одним акаунтом.'
+            });
+          }, 15000);
+
+          google.script.run
+            .withSuccessHandler(res => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              setBusy(-1);
+              resolve(res);
+            })
+            .withFailureHandler(err => {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              setBusy(-1);
+              const msg = (err && err.message) || String(err) || 'Невідома помилка сервера';
+              toast(msg, 'error');
+              resolve({ __error: msg });
+            })
+            [fn](...args);
+        });
+      }
+
+      const actionMap = {
+        getAppData: () => fetchApi('data')
+      };
+      const runner = actionMap[fn];
+      if (!runner) {
+        setBusy(-1);
+        return Promise.resolve({ __error: 'Непідтримуваний метод API: ' + fn });
+      }
+
+      return runner()
+        .then(res => {
+          setBusy(-1);
+          return res;
+        })
+        .catch(err => {
+          setBusy(-1);
+          const msg = (err && err.message) || String(err) || 'Невідома помилка сервера';
+          if (getApiUrl()) toast(msg, 'error');
+          return { __error: msg };
+        });
+    }
+
+    function setBusy(delta) {
+      busyCount = Math.max(0, busyCount + delta);
+      $('busy').classList.toggle('hidden', busyCount === 0);
+    }
+
+    function toast(message, type = 'ok') {
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-lg shadow-lg text-white text-sm max-w-sm pointer-events-auto ' +
+        (type === 'error' ? 'bg-red-600' : 'bg-gray-900');
+      el.textContent = message;
+      $('toasts').appendChild(el);
+      setTimeout(() => el.remove(), type === 'error' ? 5000 : 3000);
+    }
+
+    function load() {
+      $('product-list').innerHTML = '<div class="bg-white border border-slate-200 rounded-2xl text-center text-slate-400 py-20 shadow-sm">Завантаження каталогу…</div>';
+      call('getAppData').then(d => {
+        if (!d || d.__error) {
+          const msg = (d && d.__error) || 'Не вдалося завантажити товари.';
+          $('product-list').innerHTML = `
+            <div class="bg-white border border-slate-200 rounded-2xl text-center py-16 px-4 shadow-sm">
+              <div class="text-3xl mb-2">⚠️</div>
+              <div class="font-semibold text-base text-red-600">Не вдалося завантажити товари</div>
+              <div class="text-slate-600 text-sm mt-1 max-w-md mx-auto">${esc(msg)}</div>
+              <button data-action="retry-load" class="mt-4 px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 transition">Спробувати ще раз</button>
+            </div>`;
+          return;
+        }
+        setData(d);
+      });
+    }
+
+    function setData(d) {
+      state.loaded = true;
+      state.products = d.products || [];
+      if (state.selectedId && !productById(state.selectedId)) state.selectedId = null;
+      render();
+    }
+
+    /* --------------------------------------------------------- filtering */
+    function visibleProducts() {
+      const q = state.search.trim().toLowerCase();
+      const list = state.products.filter(p => {
+        if (state.category !== 'ALL' && p.category !== state.category) return false;
+        if (!q) return true;
+        return `${p.category} ${p.name} ${p.description} ${p.price}`.toLowerCase().includes(q);
+      });
+
+      const cmpNum = (a, b) => (Number(a) || 0) - (Number(b) || 0);
+      list.sort((a, b) => {
+        if (state.sort === 'id-asc') return cmpNum(a.id, b.id) || String(a.id).localeCompare(String(b.id));
+        if (state.sort === 'name-asc') return a.name.localeCompare(b.name);
+        if (state.sort === 'price-asc') return a.price - b.price;
+        if (state.sort === 'price-desc') return b.price - a.price;
+        return 0;
+      });
+      return list;
+    }
+
+    /* ------------------------------------------------------------ render */
+    function render() {
+      renderCategories();
+      renderViewToggle();
+      renderList();
+      renderProductModal();
+    }
+
+    function renderCategories() {
+      const counts = new Map();
+      state.products.forEach(p => counts.set(p.category, (counts.get(p.category) || 0) + 1));
+      if (state.category !== 'ALL' && !counts.has(state.category)) state.category = 'ALL';
+
+      const chip = (val, label, count) => {
+        const active = state.category === val;
+        return `<button data-action="set-category" data-category="${esc(val)}"
+          class="shrink-0 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold transition ${
+            active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200/80'
+          }">${esc(label)} <span class="${active ? 'text-indigo-200' : 'text-slate-400'}">${count}</span></button>`;
+      };
+
+      $('category-bar').innerHTML =
+        chip('ALL', 'Усі товари', state.products.length) +
+        [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'uk'))
+          .map(([cat, n]) => chip(cat, cat, n)).join('');
+    }
+
+    function renderViewToggle() {
+      const isGrid = state.view === 'grid';
+      $('btn-view-grid').className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ' + (isGrid ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900');
+      $('btn-view-table').className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ' + (!isGrid ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900');
+    }
+
+    function renderList() {
+      if (!state.loaded) return;
+      const list = visibleProducts();
+      const label = pluralUk(list.length, 'товар', 'товари', 'товарів');
+      $('item-count').textContent = label;
+      const container = $('product-list');
+
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-white border border-slate-200 rounded-2xl text-center py-20 px-4 shadow-sm">
+          <div class="text-3xl mb-2">🔎</div>
+          <div class="font-semibold text-base text-slate-900">${state.products.length ? 'Нічого не знайдено' : 'Каталог поки порожній'}</div>
+          <div class="text-slate-500 mt-1">${state.products.length ? 'Спробуйте змінити пошуковий запит або обрати іншу категорію.' : 'Завітайте трохи згодом — скоро з’являться нові товари.'}</div>
+        </div>`;
+        return;
+      }
+
+      const useGrid = state.view === 'grid' || window.innerWidth < 768;
+
+      if (useGrid) {
+        container.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-6">
+          ${list.map(p => `
+            <article data-action="open-product" data-id="${esc(p.id)}"
+              class="group bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden cursor-pointer hover:shadow-xl hover:-translate-y-0.5 hover:border-indigo-200 transition duration-200 flex flex-col">
+              <div class="relative aspect-[4/5] bg-gradient-to-b from-slate-100 to-slate-200/60 overflow-hidden">
+                <img ${imgAttrs(p.photoLink, 600)} alt="${esc(p.name)}"
+                  class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-white/95 text-slate-700 shadow-sm backdrop-blur-sm">${esc(p.category)}</span>
+              </div>
+              <div class="p-3.5 sm:p-4 flex-1 flex flex-col">
+                <h3 class="font-semibold text-sm sm:text-base text-slate-900 line-clamp-1 group-hover:text-indigo-700 transition">${esc(p.name)}</h3>
+                ${p.description ? `<p class="text-slate-500 text-xs sm:text-sm mt-1 line-clamp-2 flex-1">${esc(p.description)}</p>` : '<div class="flex-1"></div>'}
+                <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  <span class="font-bold text-base sm:text-lg text-slate-900">${formatPrice(p.price)}</span>
+                  <span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold group-hover:bg-indigo-600 group-hover:text-white transition">Детальніше</span>
+                </div>
+              </div>
+            </article>`).join('')}
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="space-y-3">
+          ${list.map(p => `
+            <article data-action="open-product" data-id="${esc(p.id)}"
+              class="group bg-white rounded-2xl border border-slate-200/80 shadow-sm p-3.5 sm:p-4 flex items-center gap-4 sm:gap-6 cursor-pointer hover:shadow-md hover:border-indigo-200 transition">
+              <div class="w-24 h-28 sm:w-28 sm:h-32 rounded-xl overflow-hidden bg-gradient-to-b from-slate-100 to-slate-200/60 shrink-0">
+                <img ${imgAttrs(p.photoLink, 300)} alt="${esc(p.name)}"
+                  class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+              </div>
+              <div class="flex-1 min-w-0">
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold uppercase tracking-wide">${esc(p.category)}</span>
+                <h3 class="font-semibold text-base sm:text-lg text-slate-900 mt-1 truncate group-hover:text-indigo-700 transition">${esc(p.name)}</h3>
+                <p class="text-slate-500 text-sm mt-1 line-clamp-2">${p.description ? esc(p.description) : ''}</p>
+              </div>
+              <div class="text-right shrink-0 pl-2">
+                <div class="font-bold text-lg text-slate-900">${formatPrice(p.price)}</div>
+                <span class="inline-block mt-2 px-3 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold group-hover:bg-indigo-600 group-hover:text-white transition">Детальніше →</span>
+              </div>
+            </article>`).join('')}
+        </div>`;
+    }
+
+    function renderProductModal() {
+      const modal = $('product-modal');
+      const p = state.selectedId ? productById(state.selectedId) : null;
+
+      if (!p) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modal.innerHTML = '';
+        return;
+      }
+
+      const extUrl = externalPhotoUrl(p.photoLink);
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      modal.innerHTML = `
+        <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col sm:grid sm:grid-cols-2 relative">
+          <button data-action="close-product" aria-label="Закрити"
+            class="icon-btn absolute top-3 right-3 z-10 bg-white/90 shadow-md">✕</button>
+
+          <div class="bg-gradient-to-b from-slate-100 to-slate-200/70 flex items-center justify-center max-h-[45vh] sm:max-h-none sm:min-h-[430px] overflow-hidden">
+            <img ${imgAttrs(p.photoLink, 1000)} alt="${esc(p.name)}"
+              class="w-full h-full object-cover sm:object-contain">
+          </div>
+
+          <div class="p-6 sm:p-8 flex flex-col overflow-y-auto">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">${esc(p.category)}</span>
+            </div>
+            <h2 class="text-2xl font-bold text-slate-900 mt-2.5 pr-8">${esc(p.name)}</h2>
+            <div class="mt-3 inline-flex items-baseline gap-2">
+              <span class="text-2xl font-extrabold text-indigo-600">${formatPrice(p.price)}</span>
+            </div>
+
+            <div class="mt-5 pt-5 border-t border-slate-200 flex-1">
+              <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2">Опис товару</div>
+              <p class="text-slate-600 leading-relaxed whitespace-pre-wrap">${p.description ? esc(p.description) : 'Опис відсутній.'}</p>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+              <span class="text-xs text-slate-400">Артикул #${esc(p.id)}</span>
+              <div class="flex items-center gap-2">
+                ${extUrl ? `<a href="${esc(extUrl)}" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold transition">Повне фото ↗</a>` : ''}
+                <button data-action="close-product" class="px-4 py-2 rounded-xl bg-slate-900 text-white hover:bg-slate-800 text-xs font-semibold transition">Закрити</button>
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    /* ----------------------------------------------------------- events */
+    const actions = {
+      'retry-load': load,
+      'open-product': el => { state.selectedId = el.dataset.id; renderProductModal(); },
+      'close-product': () => { state.selectedId = null; renderProductModal(); },
+      'set-category': el => { state.category = el.dataset.category; renderCategories(); renderList(); },
+      'set-view': el => { state.view = el.dataset.view; renderViewToggle(); renderList(); }
+    };
+
+    document.addEventListener('click', e => {
+      if (e.target.id === 'product-modal') {
+        state.selectedId = null;
+        renderProductModal();
+        return;
+      }
+      const el = e.target.closest('[data-action]');
+      if (!el || el.disabled) return;
+      const fn = actions[el.dataset.action];
+      if (fn) fn(el, e);
+    });
+
+    document.addEventListener('input', e => {
+      if (e.target.id === 'search-input') { state.search = e.target.value; renderList(); }
+    });
+
+    document.addEventListener('change', e => {
+      if (e.target.id === 'sort-select') { state.sort = e.target.value; renderList(); }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && state.selectedId) {
+        state.selectedId = null;
+        renderProductModal();
+      }
+    });
+
+    window.addEventListener('resize', renderList);
+    window.addEventListener('load', load);
+  </script>
+</body>
+</html>
